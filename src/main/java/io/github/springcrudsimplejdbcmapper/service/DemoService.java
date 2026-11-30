@@ -128,16 +128,19 @@ public class DemoService {
     // OrderLine.class | order_line | "ol"
     MultiEntity multiEntity = new MultiEntity().add(Order.class, "o").add(OrderLine.class, "ol");
 
+    // Note: if you are using a SonarQube for static code analysis the SQL code below will trigger
+    // issue s2077. To avoid it use the api select().clauses(). For more details check the
+    // documentation on simplejdbcmapper site.
     // Using java text blocks for the clauses makes the queries more readable.
     String sql =
-        sjm.select(multiEntity)
-            .clauses(
-                """
-                  FROM orders o
-                  LEFT JOIN order_line ol ON  o.id = ol.order_id
-                  WHERE o.total_amount >= ?
-                  ORDER BY o.id, ol.id
-                """);
+        """
+        SELECT %s
+              FROM orders o
+              LEFT JOIN order_line ol ON  o.id = ol.order_id
+              WHERE o.total_amount >= ?
+              ORDER BY o.id, ol.id
+        """
+            .formatted(sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
@@ -165,15 +168,15 @@ public class DemoService {
 
     // Using java text blocks for the clauses makes the queries more readable.
     String sql =
-        sjm.select(multiEntity)
-            .clauses(
-                """
-                  FROM orders o
-                  LEFT JOIN order_line ol ON  o.id = ol.order_id
-                  LEFT JOIN product p ON ol.product_id = p.id
-                  WHERE o.total_amount >= ?
-                  ORDER BY o.id, ol.id
-                """);
+        """
+        SELECT %s
+              FROM orders o
+              LEFT JOIN order_line ol ON  o.id = ol.order_id
+              LEFT JOIN product p ON ol.product_id = p.id
+              WHERE o.total_amount >= ?
+              ORDER BY o.id, ol.id
+        """
+            .formatted(sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
@@ -206,15 +209,15 @@ public class DemoService {
             .add(Skill.class, "s");
 
     String sql =
-        sjm.select(multiEntity)
-            .clauses(
-                """
-                  FROM employee emp
-                  LEFT JOIN  employee_skill es ON emp.id = es.employee_id
-                  LEFT JOIN skill s ON es.skill_id = s.id
-                  WHERE emp.id <= 4
-                  ORDER BY emp.id, s.name
-                """);
+        """
+        SELECT %s
+              FROM employee emp
+              LEFT JOIN  employee_skill es ON emp.id = es.employee_id
+              LEFT JOIN skill s ON es.skill_id = s.id
+              WHERE emp.id <= 4
+              ORDER BY emp.id, s.name
+        """
+            .formatted(sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
@@ -245,13 +248,13 @@ public class DemoService {
         "============================================================================================");
 
     String orderSql =
-        sjm.select(Order.class)
-            .clauses(
-                """
-                  FROM orders
-                  ORDER BY orders.id
-                  OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
-                """);
+        """
+        SELECT %s
+              FROM orders
+              ORDER BY orders.id
+              OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
+        """
+            .formatted(sjm.getSqlColumns(Order.class));
 
     // For a single entity use EntityRowMapper with JdbcTemplate to get the results.
     List<Order> orders =
@@ -266,14 +269,14 @@ public class DemoService {
 
     // 2nd query. For IN clauses we have to use a named parameter
     String sql =
-        sjm.select(multiEntity)
-            .clauses(
-                """
-                   FROM order_line ol
-                   LEFT JOIN product p ON ol.product_id = p.id
-                   WHERE ol.order_id IN (:orderIdList)
-                   ORDER BY ol.id
-                """);
+        """
+        SELECT %s
+              FROM order_line ol
+              LEFT JOIN product p ON ol.product_id = p.id
+              WHERE ol.order_id IN (:orderIdList)
+              ORDER BY ol.id
+        """
+            .formatted(sjm.getSqlColumns(multiEntity));
 
     // Create the named parameter for NamedParameterJdbcTemplate
     MapSqlParameterSource param = new MapSqlParameterSource().addValue("orderIdList", orderIdList);
