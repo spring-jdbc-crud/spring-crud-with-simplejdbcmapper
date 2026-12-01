@@ -260,9 +260,6 @@ public class DemoService {
     List<Order> orders =
         sjm.getJdbcTemplate().query(orderSql, sjm.entityRowMapper(Order.class), 0, 10);
 
-    // get the order id list
-    List<Integer> orderIdList = orders.stream().map(Order::getId).toList();
-
     // Define entities for 2nd query. The aliases should exactly match the aliases
     // used in the query.
     MultiEntity multiEntity = new MultiEntity().add(OrderLine.class, "ol").add(Product.class, "p");
@@ -273,13 +270,15 @@ public class DemoService {
         SELECT %s
               FROM order_line ol
               LEFT JOIN product p ON ol.product_id = p.id
-              WHERE ol.order_id IN (:orderIdList)
+              WHERE ol.order_id IN (:orderIds)
               ORDER BY ol.id
         """
             .formatted(sjm.getSqlColumns(multiEntity));
 
-    // Create the named parameter for NamedParameterJdbcTemplate
-    MapSqlParameterSource param = new MapSqlParameterSource().addValue("orderIdList", orderIdList);
+    // Create the named parameter for orderIds
+    MapSqlParameterSource param =
+        new MapSqlParameterSource()
+            .addValue("orderIds", orders.stream().map(Order::getId).toList());
 
     // Since the query has a named parameter we need to use
     // NamedParameterJdbcTemplate for this query
