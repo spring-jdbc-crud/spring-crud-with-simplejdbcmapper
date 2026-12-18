@@ -1,32 +1,18 @@
 package io.github.springcrudsimplejdbcmapper.model;
 
-import io.github.simplejdbcmapper.annotation.Column;
 import io.github.simplejdbcmapper.annotation.Id;
-import io.github.simplejdbcmapper.annotation.IdType;
 import io.github.simplejdbcmapper.annotation.Table;
 
 @Table(name = "employee_skill")
 public class EmployeeSkill {
-
-	@Id(type = IdType.AUTO_GENERATED)
-	private Integer id;
-
-	@Column
+	@Id
 	private Integer employeeId;
 
-	@Column
+	@Id
 	private Integer skillId;
 
-	public Integer getId() {
-		return id;
-	}
-
-	public void setId(Integer id) {
-		this.id = id;
-	}
-
 	public Integer getEmployeeId() {
-		return employeeId;
+		return this.employeeId;
 	}
 
 	public void setEmployeeId(Integer employeeId) {
@@ -34,7 +20,7 @@ public class EmployeeSkill {
 	}
 
 	public Integer getSkillId() {
-		return skillId;
+		return this.skillId;
 	}
 
 	public void setSkillId(Integer skillId) {

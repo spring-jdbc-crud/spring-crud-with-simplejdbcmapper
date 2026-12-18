@@ -38,10 +38,9 @@ CREATE TABLE skill (
 );
 
 CREATE TABLE employee_skill (
-	id integer NOT NULL AUTO_INCREMENT,
 	employee_id integer,
 	skill_id integer,
-	CONSTRAINT employee_skill_pk PRIMARY KEY (id)
+	CONSTRAINT employee_skill_pk PRIMARY KEY (employee_id, skill_id)
 );
 
 

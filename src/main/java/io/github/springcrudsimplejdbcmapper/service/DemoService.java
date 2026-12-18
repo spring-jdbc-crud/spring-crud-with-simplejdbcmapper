@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import io.github.simplejdbcmapper.core.MultiEntity;
 import io.github.simplejdbcmapper.core.SimpleJdbcMapper;
+import io.github.simplejdbcmapper.relationship.JoinProperties;
 import io.github.simplejdbcmapper.relationship.Relationship;
 import io.github.simplejdbcmapper.relationship.RelationshipMapper;
 import io.github.springcrudsimplejdbcmapper.model.Employee;
@@ -57,8 +58,8 @@ public class DemoService {
     p.setDescription("some candy");
     p.setName("candy");
     // auto assigns id on insert since id configured as auto generated
-    sjm.insert(p);
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
+    this.sjm.insert(p);
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
 
     logger.info(
         "============================================================================================");
@@ -67,8 +68,8 @@ public class DemoService {
     logger.info(
         "============================================================================================");
 
-    p = sjm.findById(Product.class, p.getId());
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
+    p = this.sjm.findById(Product.class, p.getId());
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
 
     logger.info(
         "============================================================================================");
@@ -79,8 +80,8 @@ public class DemoService {
 
     p.setDescription("some other candy");
     // issues an update for the full object
-    sjm.update(p);
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
+    this.sjm.update(p);
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
 
     logger.info(
         "============================================================================================");
@@ -92,8 +93,8 @@ public class DemoService {
     p.setCost(11.99);
     // sql update will be issued only for cost field. It can handle more than one
     // property
-    sjm.updateSpecificProperties(p, "cost");
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
+    this.sjm.updateSpecificProperties(p, "cost");
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(p));
   }
 
   public void customQueriesForSingleEntity() {
@@ -104,12 +105,12 @@ public class DemoService {
     logger.info(
         "============================================================================================");
 
-    String sql = sjm.select(Product.class).clauses("FROM product WHERE sku = ?");
+    String sql = this.sjm.select(Product.class).clauses("FROM product WHERE sku = ?");
     // Using Spring's JdbcTemplate api for sql above
     List<Product> products =
-        sjm.getJdbcTemplate().query(sql, sjm.entityRowMapper(Product.class), "sku#1001");
+        this.sjm.getJdbcTemplate().query(sql, this.sjm.entityRowMapper(Product.class), "sku#1001");
 
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(products));
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(products));
   }
 
   public void toManyRelationship() {
@@ -126,12 +127,8 @@ public class DemoService {
     // ------------------------------------
     // Order.class | orders | "o"
     // OrderLine.class | order_line | "ol"
-    MultiEntity multiEntity = new MultiEntity().add(Order.class, "o").add(OrderLine.class, "ol");
+    MultiEntity multiEntity = new MultiEntity(Order.class, "o").add(OrderLine.class, "ol");
 
-    // Note: if you are using a SonarQube for static code analysis the SQL code below will trigger
-    // issue s2077. To avoid it use the api select().clauses(). For more details check the
-    // documentation on simplejdbcmapper site.
-    // Using java text blocks for the clauses makes the queries more readable.
     String sql =
         """
         SELECT %s
@@ -140,17 +137,17 @@ public class DemoService {
               WHERE o.total_amount >= ?
               ORDER BY o.id, ol.id
         """
-            .formatted(sjm.getSqlColumns(multiEntity));
+            .formatted(this.sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
     RelationshipMapper relationshipMapper =
-        sjm.getJdbcTemplate().query(sql, sjm.resultSetExtractor(multiEntity), 0);
+        this.sjm.getJdbcTemplate().query(sql, this.sjm.resultSetExtractor(multiEntity), 0);
 
     // Assemble the relationship and getList() returns the orders
     List<Order> orders = relationshipMapper.assemble(orderToManyOrderLine).getList(Order.class);
 
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
   }
 
   public void multipleRelationshipsToOneToManyWithSingleQuery() {
@@ -164,9 +161,8 @@ public class DemoService {
     // Define the multiple mapped entities you want to select. The aliases should
     // exactly match the aliases used in the query.
     MultiEntity multiEntity =
-        new MultiEntity().add(Order.class, "o").add(OrderLine.class, "ol").add(Product.class, "p");
+        new MultiEntity(Order.class, "o").add(OrderLine.class, "ol").add(Product.class, "p");
 
-    // Using java text blocks for the clauses makes the queries more readable.
     String sql =
         """
         SELECT %s
@@ -176,12 +172,12 @@ public class DemoService {
               WHERE o.total_amount >= ?
               ORDER BY o.id, ol.id
         """
-            .formatted(sjm.getSqlColumns(multiEntity));
+            .formatted(this.sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
     RelationshipMapper relationshipMapper =
-        sjm.getJdbcTemplate().query(sql, sjm.resultSetExtractor(multiEntity), 0);
+        this.sjm.getJdbcTemplate().query(sql, this.sjm.resultSetExtractor(multiEntity), 0);
 
     // Assemble the relationships and getList() returns the orders
     List<Order> orders =
@@ -189,7 +185,7 @@ public class DemoService {
             .assemble(orderLineToOneProduct, orderToManyOrderLine)
             .getList(Order.class);
 
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
   }
 
   public void toManyThroughAnIntermediateTable() {
@@ -201,12 +197,9 @@ public class DemoService {
         "============================================================================================");
 
     // Define the entities. The intermediate table employe_skill in this case
-    // corresponds to EmpolyeeSkill class needs to be selected also.
+    // corresponds to EmployeeSkill class needs to be selected also.
     MultiEntity multiEntity =
-        new MultiEntity()
-            .add(Employee.class, "emp")
-            .add(EmployeeSkill.class, "es")
-            .add(Skill.class, "s");
+        new MultiEntity(Employee.class, "emp").add(EmployeeSkill.class, "es").add(Skill.class, "s");
 
     String sql =
         """
@@ -217,26 +210,29 @@ public class DemoService {
               WHERE emp.id <= 4
               ORDER BY emp.id, s.name
         """
-            .formatted(sjm.getSqlColumns(multiEntity));
+            .formatted(this.sjm.getSqlColumns(multiEntity));
 
     // Use JdbcTemplate with the library's ResultSetExtractor to execute the query.
     // RelationshipMapper holds the query results.
     RelationshipMapper relationshipMapper =
-        sjm.getJdbcTemplate().query(sql, sjm.resultSetExtractor(multiEntity));
+        this.sjm.getJdbcTemplate().query(sql, this.sjm.resultSetExtractor(multiEntity));
 
     // Define the toMany relationship between Employee and Skill through
     // intermediate class EmployeeSkill
     Relationship employeeToManySkillThrough =
         Relationship.type(Employee.class)
             .toMany(Skill.class)
-            .through(EmployeeSkill.class, "employeeId", "skillId")
+            .through(
+                EmployeeSkill.class,
+                new JoinProperties("id", "employeeId"),
+                new JoinProperties("id", "skillId"))
             .populate("skills");
 
     // Assemble the relationship and getList() returns the employees
     List<Employee> employees =
         relationshipMapper.assemble(employeeToManySkillThrough).getList(Employee.class);
 
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(employees));
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(employees));
   }
 
   public void populatingRelationshipsFromMultipleQueries() {
@@ -254,15 +250,15 @@ public class DemoService {
               ORDER BY orders.id
               OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
         """
-            .formatted(sjm.getSqlColumns(Order.class));
+            .formatted(this.sjm.getSqlColumns(Order.class));
 
     // For a single entity use EntityRowMapper with JdbcTemplate to get the results.
     List<Order> orders =
-        sjm.getJdbcTemplate().query(orderSql, sjm.entityRowMapper(Order.class), 0, 10);
+        this.sjm.getJdbcTemplate().query(orderSql, this.sjm.entityRowMapper(Order.class), 0, 10);
 
     // Define entities for 2nd query. The aliases should exactly match the aliases
     // used in the query.
-    MultiEntity multiEntity = new MultiEntity().add(OrderLine.class, "ol").add(Product.class, "p");
+    MultiEntity multiEntity = new MultiEntity(OrderLine.class, "ol").add(Product.class, "p");
 
     // 2nd query. For IN clauses we have to use a named parameter
     String sql =
@@ -273,7 +269,7 @@ public class DemoService {
               WHERE ol.order_id IN (:orderIds)
               ORDER BY ol.id
         """
-            .formatted(sjm.getSqlColumns(multiEntity));
+            .formatted(this.sjm.getSqlColumns(multiEntity));
 
     // Create the named parameter for orderIds
     MapSqlParameterSource param =
@@ -283,12 +279,14 @@ public class DemoService {
     // Since the query has a named parameter we need to use
     // NamedParameterJdbcTemplate for this query
     RelationshipMapper relationshipMapper =
-        sjm.getNamedParameterJdbcTemplate().query(sql, param, sjm.resultSetExtractor(multiEntity));
+        this.sjm
+            .getNamedParameterJdbcTemplate()
+            .query(sql, param, this.sjm.resultSetExtractor(multiEntity));
 
     // relationshipMapper has results of OrderLine and Product from query above.
     // Add orders to the relationshipMapper so that we can build a relationship
     // from it.
-    relationshipMapper.addEntityResult(Order.class, orders, "id");
+    relationshipMapper.addEntityResult(Order.class, orders);
 
     // Assemble the relationships and getList() returns the orders
     orders =
@@ -296,6 +294,6 @@ public class DemoService {
             .assemble(orderLineToOneProduct, orderToManyOrderLine)
             .getList(Order.class);
 
-    logger.info(jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
+    logger.info(this.jsonMapper.writerWithDefaultPrettyPrinter().writeValueAsString(orders));
   }
 }
