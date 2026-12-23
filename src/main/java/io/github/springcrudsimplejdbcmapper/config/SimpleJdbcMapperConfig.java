@@ -14,7 +14,7 @@ public class SimpleJdbcMapperConfig {
 	// see application.properties for spring.datasource configuration
 	@Bean
 	@ConfigurationProperties(prefix = "spring.datasource")
-	public DataSource sqlDataSource() {
+	public DataSource dataSource() {
 		return DataSourceBuilder.create().build();
 	}
 
